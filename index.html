@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D-планировка · Дом 196,4 м²</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f4f2;--ink:#141414;--mute:#6b6b6b;--navy:#1C3557;--card:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;height:100dvh;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none;user-select:none}
+header{padding:8px 14px 2px;text-align:center}
+h1{margin:0;font-size:clamp(18px,4.6vw,26px);line-height:1.1;color:var(--navy);font-weight:700}
+.sub{color:var(--mute);font-size:12px;margin-top:1px}
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.hs{background:rgba(255,255,255,.93);color:#141414;border-radius:10px;padding:2px 7px;box-shadow:0 1px 5px rgba(0,0,0,.18);font:600 12px/1.15 Inter,sans-serif;display:flex;flex-direction:column;align-items:center;white-space:nowrap}
+.hs span{font-weight:400;color:#666;font-size:11px}
+.hs.ent{background:#1C3557;color:#fff}
+.hs.fl{background:#1C3557;color:#fff;font-size:15px;padding:4px 12px}
+.hide #labels{display:none}
+.floors{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:3}
+.floors button,.tools button{min-height:40px;padding:0 14px;border-radius:22px;border:1px solid #ddd;background:var(--card);color:var(--ink);font:600 14px Inter,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.1);cursor:pointer}
+.floors button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tools{position:absolute;left:0;right:0;bottom:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 10px;z-index:3}
+.comp{position:absolute;top:10px;left:12px;width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 2px 10px rgba(0,0,0,.15);pointer-events:none;z-index:2}.comp svg{width:100%;height:100%;font-family:Inter,sans-serif}
+.hint{position:absolute;top:8px;left:96px;right:120px;text-align:center;color:var(--mute);font-size:13px;line-height:1.3;transition:opacity .6s;pointer-events:none;z-index:2}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;background:var(--bg);z-index:5}
+footer{padding:4px 12px 8px;text-align:center}
+.big{font-weight:600;font-size:13px}
+</style></head><body>
+<header><h1>Дом 196,4 м² · 1 этаж + цоколь</h1><div class="sub">мкр Нур Алатау · ул. Утегенова, 17 · участок 9,72 сотки</div></header>
+<div class="stage" id="stage">
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div class="comp" style="display:none" aria-label="Стороны света"><svg viewBox="-50 -50 100 100" id="needle"><polygon points="0,-34 7,0 -7,0" fill="#c62828"/><polygon points="0,34 7,0 -7,0" fill="#777"/><polygon points="34,0 0,6 0,-6" fill="#999"/><polygon points="-34,0 0,6 0,-6" fill="#999"/><circle r="5" fill="#fff" stroke="#555" stroke-width="2"/><text x="0" y="-38" text-anchor="middle" font-size="13" font-weight="700" fill="#c62828" id="tN">С</text><text x="0" y="47" text-anchor="middle" font-size="11" fill="#555" id="tS">Ю</text><text x="43" y="4" text-anchor="middle" font-size="11" fill="#555" id="tE">В</text><text x="-43" y="4" text-anchor="middle" font-size="11" fill="#555" id="tW">З</text></svg></div>
+<div class="hint" id="hint">Крутите одним пальцем, приближайте двумя</div>
+<div class="floors" id="floors"></div>
+<div class="tools"><button id="b1" type="button">Исходный вид</button><button id="b2" type="button">Вид сверху</button><button id="b3" type="button">Скрыть подписи</button></div>
+<div class="load" id="load">Загружаем модель…</div>
+</div>
+<footer><div class="big">Общая 196,4 м² · жилая 139,4 м²</div></footer>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+const CFG={"az": 30, "north": 0, "gap": 3.0, "floors": [{"name": "Цоколь", "glb": "floor0.glb", "labels": [["Кухня", "12,2", -5.15, 0.9, -1.6999999999999997], ["Санузел", "5,3", -2.25, 0.9, -2.8], ["Кладовая", "3,6", 0.09999999999999964, 0.9, -2.8], ["Коридор", "8,9", -1.9500000000000002, 0.9, -0.5], ["Комната", "13,5", 3.0500000000000007, 0.9, -1.6], ["Комната", "32,8", -2.75, 0.9, 3.1999999999999997], ["Служебное", "15,2", 3.1999999999999993, 0.9, 3.1999999999999997]], "entrance": null, "dz": 0}, {"name": "1 этаж", "glb": "floor1.glb", "labels": [["Гостиная", "30,7", -3.35, 0.9, -1.6], ["Комната", "15,0", 3.0999999999999996, 0.9, -1.6], ["Комната", "27,7", -3.35, 0.9, 3.1999999999999997], ["Комната", "19,7", 2.5500000000000007, 0.9, 3.1999999999999997], ["Веранда", "7,4", 0.5499999999999998, 0.9, -4.75], ["Санузел", "4,4", 5.25, 0.9, -4.75]], "entrance": [-3.75, 0.3, -5.2], "dz": 0}]};
+const stage=document.getElementById('stage'),cv=document.getElementById('c'),hint=document.getElementById('hint');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#eeeeec');
+const cam=new THREE.PerspectiveCamera(30,1,0.1,400);
+const lr=new CSS2DRenderer({element:document.getElementById('labels')});
+scene.add(new THREE.HemisphereLight('#ffffff','#b9ab95',1.7));
+const sun=new THREE.DirectionalLight('#fff4e6',2.4);sun.position.set(-6,14,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:50});sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.02;scene.add(sun);
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.ShadowMaterial({opacity:.18}));gnd.rotation.x=-Math.PI/2;gnd.position.y=-0.06;gnd.receiveShadow=true;scene.add(gnd);
+const ctr=new OrbitControls(cam,cv);ctr.enableDamping=true;ctr.maxPolarAngle=80*Math.PI/180;ctr.minDistance=5;ctr.maxDistance=90;
+ctr.autoRotate=true;ctr.autoRotateSpeed=0.5;let arT;
+ctr.addEventListener('start',()=>{ctr.autoRotate=false;clearTimeout(arT);hint.style.opacity=0;});
+ctr.addEventListener('end',()=>{arT=setTimeout(()=>ctr.autoRotate=true,6000);});
+const floors=[];let cur=0;const GAP=CFG.gap||2.3;
+function fitR(sz){const a=cam.aspect,t=Math.tan(cam.fov*Math.PI/360);return Math.min(85,Math.max(sz/(2*t*Math.min(a,1)),sz/(2*t)*0.9));}
+function size(){let s=0;for(const f of floors)if(f.g.visible){const b=new THREE.Box3().setFromObject(f.g);const v=b.getSize(new THREE.Vector3());s=Math.max(s,v.x,v.z,v.y*1.2);}return s||12;}
+function home(){const th=CFG.az*Math.PI/180,ph=48*Math.PI/180,r=fitR(size())*1.15;const tg=target();cam.position.set(tg.x+r*Math.sin(ph)*Math.sin(th),tg.y+r*Math.cos(ph),tg.z+r*Math.sin(ph)*Math.cos(th));ctr.target.copy(tg);}
+function target(){const b=new THREE.Box3();for(const f of floors)if(f.g.visible)b.expandByObject(f.g);const c=b.getCenter(new THREE.Vector3());c.y=b.isEmpty()?0:b.min.y+0.6;return b.isEmpty()?new THREE.Vector3():c;}
+function show(i){cur=i;floors.forEach((f,k)=>{const vis=i<0||k===i;f.g.visible=vis;f.g.position.y=i<0?k*GAP:0;f.labs.forEach(l=>l.visible=vis&&i>=0);if(f.fl)f.fl.visible=i<0;});
+  document.querySelectorAll('.floors button').forEach((b,k)=>b.classList.toggle('on',(k===floors.length?-1:k)===i));home();}
+const fb=document.getElementById('floors');
+const loader=new GLTFLoader();let left=CFG.floors.length;
+CFG.floors.forEach((F,k)=>{const g=new THREE.Group();g.visible=false;scene.add(g);const f={g,labs:[]};floors[k]=f;
+  const b=document.createElement('button');b.type='button';b.textContent=F.name;b.onclick=()=>show(k);fb.appendChild(b);
+  loader.load(F.glb,gl=>{const m=gl.scene;m.position.z=F.dz||0;g.add(m);
+    m.traverse(o=>{if(!o.isMesh)return;const n=o.material.name;o.castShadow=!['wood','tile','deck','rug'].includes(n);o.receiveShadow=true;if(n==='glass'){o.material.transparent=true;o.material.opacity=.3;o.material.depthWrite=false;}});
+    for(const [nm,ar,x,y,z] of F.labels){const el=document.createElement('div');el.className='hs';el.innerHTML='<b>'+nm+'</b>'+(ar?'<span>'+ar+' м²</span>':'');const o=new CSS2DObject(el);o.position.set(x,y,z+(F.dz||0));g.add(o);f.labs.push(o);}
+    if(F.entrance){const el=document.createElement('div');el.className='hs ent';el.innerHTML='<b>'+(F.entName||'Вход')+'</b>';const o=new CSS2DObject(el);o.position.set(F.entrance[0],F.entrance[1],F.entrance[2]+(F.dz||0));g.add(o);f.labs.push(o);}
+    {const el=document.createElement('div');el.className='hs fl';el.textContent=F.name;const o=new CSS2DObject(el);const bb=new THREE.Box3().setFromObject(m);o.position.set(bb.max.x+0.3,0.4,bb.max.z+0.3);g.add(o);f.fl=o;o.visible=false;}
+    if(--left===0){document.getElementById('load').remove();resize();show(1);}
+  });});
+if(CFG.floors.length>1){const b=document.createElement('button');b.type='button';b.textContent='Весь дом';b.onclick=()=>show(-1);fb.appendChild(b);}
+else fb.style.display='none';
+document.getElementById('b1').onclick=()=>{home();};
+document.getElementById('b2').onclick=()=>{const tg=target(),r=fitR(size())*1.0;cam.position.set(tg.x,tg.y+r,tg.z+0.001);ctr.target.copy(tg);ctr.autoRotate=false;};
+const b3=document.getElementById('b3');b3.onclick=()=>{stage.classList.toggle('hide');b3.textContent=stage.classList.contains('hide')?'Показать подписи':'Скрыть подписи';};
+const ndl=document.getElementById('needle');const nd=CFG.north*Math.PI/180;const NV=new THREE.Vector3(Math.sin(nd),0,-Math.cos(nd));const fw=new THREE.Vector3(),rt=new THREE.Vector3();
+function upd(){cam.getWorldDirection(fw);fw.y=0;if(fw.lengthSq()<1e-6){fw.set(0,0,-1).applyQuaternion(cam.quaternion);fw.y=0;}fw.normalize();rt.set(-fw.z,0,fw.x);
+  const a=Math.atan2(NV.dot(rt),NV.dot(fw))*180/Math.PI;ndl.style.transform='rotate('+a+'deg)';for(const id of ['tN','tS','tE','tW']){const t=document.getElementById(id);t.setAttribute('transform','rotate('+(-a)+' '+t.getAttribute('x')+' '+t.getAttribute('y')+')');}}
+function resize(){const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);lr.setSize(r.width,r.height);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+renderer.setAnimationLoop(()=>{ctr.update();upd();renderer.render(scene,cam);lr.render(scene,cam);});
+window.__dbg={show,home,cam};
+</script>
+</body></html>
